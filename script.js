@@ -733,8 +733,8 @@ if (heroNext) {
 /* ============================================================
    ASCII NAME — brute-force "crack" reveal
    Characters churn as random glyphs in a left-to-right sweep and
-   lock onto the real art one column at a time, like a movie
-   password scene. The authored art in the HTML stays the source
+   lock onto the real text one column at a time, like a movie
+   password scene. The authored text in the HTML stays the source
    of truth: no JS (or reduced motion) simply means a static name.
    ============================================================ */
 (function initAsciiCrack() {
@@ -743,6 +743,7 @@ if (heroNext) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   const source = pre.textContent.replace(/^\n+|\n+$/g, '');
+  pre.dataset.text = source;
   const rows   = source.split('\n');
   const cols   = rows.reduce((n, line) => Math.max(n, line.length), 0);
 
@@ -783,9 +784,36 @@ if (heroNext) {
 
   cells.forEach(cell => { cell.lockAt = cell.start + rand(LOCK_MIN, LOCK_MIN + LOCK_SPAN); });
 
+  /* Ambient life: every few seconds a handful of cells re-scramble for a
+     beat and the name briefly RGB-splits. Idle only — never touches layout. */
+  const pick = n => Math.floor(Math.random() * n);
+
+  function idleGlitch() {
+    if (!document.hidden) {
+      const burst = 2 + pick(5);
+      for (let i = 0; i < burst; i++) {
+        const cell = cells[pick(cells.length)];
+        if (cell.real === NBSP || cell.busy) continue;
+        cell.busy = true;
+        cell.el.classList.add('churning');
+        const swap = setInterval(() => { cell.el.textContent = GLYPHS[pick(GLYPHS.length)]; }, 45);
+        setTimeout(() => {
+          clearInterval(swap);
+          cell.el.textContent = cell.real;
+          cell.el.classList.remove('churning');
+          cell.busy = false;
+        }, 90 + Math.random() * 190);
+      }
+      if (Math.random() < 0.35) {
+        pre.classList.add('glitching');
+        setTimeout(() => pre.classList.remove('glitching'), 340);
+      }
+    }
+    setTimeout(idleGlitch, 900 + Math.random() * 2600);
+  }
+
   function crack() {
     const t0 = performance.now();
-    let done = false;
 
     (function frame(now) {
       const t = now - t0;
@@ -814,10 +842,7 @@ if (heroNext) {
       }
 
       if (busy) return requestAnimationFrame(frame);
-      if (!done) {                                    /* hand the DOM back as authored */
-        done = true;
-        setTimeout(() => { pre.textContent = source; }, 600);
-      }
+      setTimeout(idleGlitch, 900);
     })(t0);
   }
 

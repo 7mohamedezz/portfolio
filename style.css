@@ -1821,11 +1821,12 @@ footer {
    ASCII NAME BANNER — contact section
    ============================================================ */
 .ascii-name {
+  position: relative;
   font-family: var(--font-mono);
-  /* 5-row figlet art, 64 monospace columns wide (0.6em advance): size it to the
-     container so it reads as a banner. Rows must land on near-integer pixels —
-     a fractional line-height smears them into each other and looks like a bug. */
-  font-size: clamp(8px, calc((100vw - 72px) / 38.4), 26px);
+  font-size: clamp(2rem, 7.5vw, 5rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   line-height: 1.05;
   color: var(--green);
   text-shadow:
@@ -1845,6 +1846,47 @@ footer {
 
 .ascii-name::-webkit-scrollbar {
   display: none;
+}
+
+/* Idle RGB-split glitch (script.js toggles .glitching) */
+.ascii-name::before,
+.ascii-name::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: pre;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.ascii-name.glitching::before,
+.ascii-name.glitching::after {
+  text-shadow: 0 0 10px currentColor;
+}
+
+.ascii-name.glitching::before {
+  color: #ff2a6d;
+  animation: ascii-split-a 0.34s steps(2, end);
+}
+
+.ascii-name.glitching::after {
+  color: #05d9e8;
+  animation: ascii-split-b 0.34s steps(2, end);
+}
+
+@keyframes ascii-split-a {
+  0% { opacity: 0.9; clip-path: inset(0 0 62% 0); transform: translate(-3px, -1px); }
+  30% { opacity: 0.9; clip-path: inset(58% 0 8% 0); transform: translate(2px, 1px); }
+  60% { opacity: 0.9; clip-path: inset(22% 0 45% 0); transform: translate(-2px, 0); }
+  100% { opacity: 0; clip-path: inset(0); transform: translate(1px, 0); }
+}
+
+@keyframes ascii-split-b {
+  0% { opacity: 0.9; clip-path: inset(55% 0 10% 0); transform: translate(3px, 1px); }
+  30% { opacity: 0.9; clip-path: inset(8% 0 60% 0); transform: translate(-2px, -1px); }
+  60% { opacity: 0.9; clip-path: inset(40% 0 20% 0); transform: translate(2px, 1px); }
+  100% { opacity: 0; clip-path: inset(0); transform: translate(-1px, 0); }
 }
 
 /* Per-character cells for the crack reveal (script.js) */
@@ -1875,6 +1917,12 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   .ascii-cell.locked {
     animation: none;
+  }
+
+  .ascii-name.glitching::before,
+  .ascii-name.glitching::after {
+    animation: none;
+    opacity: 0;
   }
 }
 
