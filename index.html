@@ -48,6 +48,9 @@
   <div class="bg-scanlines" aria-hidden="true"></div>
   <div class="bg-noise" aria-hidden="true"></div>
 
+  <!-- ===================== SKIP LINK ===================== -->
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
   <!-- ===================== NAVIGATION ===================== -->
   <nav id="nav" role="navigation" aria-label="Main navigation">
     <div class="nav-inner">
@@ -95,6 +98,9 @@
     </div>
   </nav>
 
+  <!-- ===================== MAIN CONTENT ===================== -->
+  <main id="main-content" tabindex="-1">
+
   <!-- ===================== HERO ===================== -->
   <section id="hero" aria-labelledby="hero-name">
 
@@ -135,7 +141,7 @@
       </div><!-- /.hero-left -->
 
       <!-- Right — terminal window -->
-      <div class="hero-right" aria-hidden="true">
+      <div class="hero-right">
         <div class="terminal-window">
           <div class="terminal-titlebar">
             <div class="terminal-dots">
@@ -214,10 +220,10 @@
     <div class="container">
 
       <div class="section-header reveal">
-        <div class="section-cmd">
+        <h2 class="section-cmd" id="about-heading">
           <span class="s-prompt">$</span>
           <span class="s-cmd">cat about.txt</span>
-        </div>
+        </h2>
         <div class="section-divider"></div>
       </div>
 
@@ -264,10 +270,10 @@
     <div class="container">
 
       <div class="section-header reveal">
-        <div class="section-cmd">
+        <h2 class="section-cmd" id="skills-heading">
           <span class="s-prompt">$</span>
           <span class="s-cmd">ls ./skills</span>
-        </div>
+        </h2>
         <div class="section-divider"></div>
       </div>
 
@@ -328,10 +334,10 @@
     <div class="container">
 
       <div class="section-header reveal">
-        <div class="section-cmd">
+        <h2 class="section-cmd" id="projects-heading">
           <span class="s-prompt">$</span>
           <span class="s-cmd">ls ./projects</span>
-        </div>
+        </h2>
         <div class="section-divider"></div>
       </div>
 
@@ -446,10 +452,10 @@
     <div class="container">
 
       <div class="section-header reveal">
-        <div class="section-cmd">
+        <h2 class="section-cmd" id="experience-heading">
           <span class="s-prompt">$</span>
           <span class="s-cmd">cat experience.log</span>
-        </div>
+        </h2>
         <div class="section-divider"></div>
       </div>
 
@@ -511,10 +517,10 @@
     <div class="container">
 
       <div class="section-header reveal">
-        <div class="section-cmd">
+        <h2 class="section-cmd" id="achievements-heading">
           <span class="s-prompt">$</span>
           <span class="s-cmd">./achievements --verbose</span>
-        </div>
+        </h2>
         <div class="section-divider"></div>
       </div>
 
@@ -569,10 +575,10 @@
     <div class="container">
 
       <div class="section-header reveal">
-        <div class="section-cmd">
+        <h2 class="section-cmd" id="contact-heading">
           <span class="s-prompt">$</span>
           <span class="s-cmd">send-mail --to=me</span>
-        </div>
+        </h2>
         <div class="section-divider"></div>
       </div>
 
@@ -679,6 +685,8 @@
     </div>
   </section>
 
+  </main>
+
   <div class="footer-separator" aria-hidden="true"></div>
 
   <!-- ===================== STATUS BAR ===================== -->
@@ -708,7 +716,7 @@
   </footer>
 
   <!-- Light mode error toast -->
-  <div id="lm-toast" role="alert" aria-live="assertive" aria-atomic="true">
+  <div id="lm-toast" role="alert" aria-live="assertive" aria-atomic="true" inert>
     <div class="toast-cmd">
       <span class="t-prompt">$</span> light-mode --enable
     </div>

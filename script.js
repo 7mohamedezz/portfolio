@@ -76,23 +76,53 @@
 
   // Mobile toggle
   if (toggle && links) {
+    const mobileQuery = window.matchMedia('(max-width: 768px)');
+
+    function syncNavInert() {
+      if (mobileQuery.matches) {
+        const isOpen = links.classList.contains('open');
+        links.inert = !isOpen;
+      } else {
+        links.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        links.inert = false;
+      }
+    }
+
+    function setNavOpen(open, { returnFocus = false } = {}) {
+      links.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      links.inert = mobileQuery.matches ? !open : false;
+      if (!open && returnFocus) {
+        toggle.focus();
+      }
+    }
+
+    syncNavInert();
+    mobileQuery.addEventListener('change', syncNavInert);
+    window.addEventListener('resize', syncNavInert, { passive: true });
+
     toggle.addEventListener('click', () => {
-      const open = links.classList.toggle('open');
-      toggle.setAttribute('aria-expanded', open);
+      setNavOpen(!links.classList.contains('open'));
     });
 
     links.querySelectorAll('a').forEach(a => {
       a.addEventListener('click', () => {
-        links.classList.remove('open');
-        toggle.setAttribute('aria-expanded', 'false');
+        setNavOpen(false);
       });
     });
 
     // Close on outside click
     document.addEventListener('click', e => {
-      if (!nav.contains(e.target)) {
-        links.classList.remove('open');
-        toggle.setAttribute('aria-expanded', 'false');
+      if (!nav.contains(e.target) && links.classList.contains('open')) {
+        setNavOpen(false);
+      }
+    });
+
+    // Close on Escape and return focus to toggle
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && links.classList.contains('open')) {
+        setNavOpen(false, { returnFocus: true });
       }
     });
   }
@@ -132,13 +162,23 @@
     `<span class="t-prompt">user@portfolio</span>` +
     `<span class="t-dim">:~$</span>&nbsp;`;
 
+  const introContainer = document.createElement('div');
+  introContainer.className = 'terminal-intro';
+  body.appendChild(introContainer);
+
+  const outputRegion = document.createElement('div');
+  outputRegion.className = 'terminal-live-output';
+  outputRegion.setAttribute('aria-live', 'polite');
+  outputRegion.setAttribute('aria-relevant', 'additions text');
+  body.appendChild(outputRegion);
+
   function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
 
   function addLine(html, cls = '') {
     const div = document.createElement('div');
     div.className = 'terminal-line' + (cls ? ' ' + cls : '');
     div.innerHTML = html;
-    body.appendChild(div);
+    introContainer.appendChild(div);
     body.scrollTop = body.scrollHeight;
     return div;
   }
@@ -148,7 +188,7 @@
       const div = document.createElement('div');
       div.className = 'terminal-line';
       div.innerHTML = PROMPT_HTML;
-      body.appendChild(div);
+      introContainer.appendChild(div);
 
       const span = document.createElement('span');
       span.className = 't-cmd';
@@ -232,18 +272,10 @@
 
     const inputLine = document.createElement('div');
     inputLine.className = 'terminal-line terminal-input-line';
-    inputLine.innerHTML = PROMPT_HTML;
-
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'terminal-input';
-    input.setAttribute('aria-label', 'Terminal input');
-    input.setAttribute('autocomplete', 'off');
-    input.setAttribute('spellcheck', 'false');
-    input.setAttribute('autocorrect', 'off');
 
     if (isTouch) {
       /* read-only ghost cursor on mobile */
+      inputLine.innerHTML = PROMPT_HTML;
       const cur = document.createElement('span');
       cur.className = 'cursor-block';
       inputLine.appendChild(cur);
@@ -252,13 +284,28 @@
       return;
     }
 
+    const label = document.createElement('label');
+    label.htmlFor = 'hero-terminal-input';
+    label.className = 'terminal-prompt-label';
+    label.innerHTML =
+      `<span aria-hidden="true">${PROMPT_HTML}</span>` +
+      `<span class="sr-only">Terminal command</span>`;
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = 'hero-terminal-input';
+    input.className = 'terminal-input';
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('spellcheck', 'false');
+    input.setAttribute('autocorrect', 'off');
+
+    inputLine.appendChild(label);
     inputLine.appendChild(input);
     body.appendChild(inputLine);
     body.scrollTop = body.scrollHeight;
 
     /* Click anywhere on terminal → focus input */
     body.addEventListener('click', () => input.focus({ preventScroll: true }));
-    input.focus({ preventScroll: true });
 
     const history = [];
     let histIdx   = -1;
@@ -296,7 +343,7 @@
     const echoDiv = document.createElement('div');
     echoDiv.className = 'terminal-line';
     echoDiv.innerHTML = PROMPT_HTML + `<span class="t-cmd">${escHtml(cmd)}</span>`;
-    body.insertBefore(echoDiv, body.lastChild);
+    outputRegion.appendChild(echoDiv);
     body.scrollTop = body.scrollHeight;
   }
 
@@ -304,7 +351,7 @@
     const div = document.createElement('div');
     div.className = 'terminal-line' + (cls ? ' ' + cls : '');
     div.innerHTML = html;
-    body.insertBefore(div, body.lastChild);
+    outputRegion.appendChild(div);
     body.scrollTop = body.scrollHeight;
   }
 
@@ -342,7 +389,8 @@
     }
 
     if (c === 'clear') {
-      body.querySelectorAll('.terminal-line:not(.terminal-input-line)').forEach(el => el.remove());
+      introContainer.innerHTML = '';
+      outputRegion.innerHTML = '';
       return;
     }
 
@@ -587,6 +635,9 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
     if (target) {
       e.preventDefault();
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (target.hasAttribute('tabindex')) {
+        target.focus({ preventScroll: true });
+      }
     }
   });
 });
@@ -644,7 +695,10 @@ if (heroNext) {
     return msg;
   }
 
+  toast.inert = true;
+
   function show() {
+    toast.inert = false;
     toastMsg.textContent = pick();
     toast.classList.add('show');
     clearTimeout(hideTimer);
@@ -652,8 +706,11 @@ if (heroNext) {
   }
 
   function hide() {
+    const hadFocus = toast.contains(document.activeElement);
     toast.classList.remove('show');
+    toast.inert = true;
     clearTimeout(hideTimer);
+    if (hadFocus) btn.focus();
   }
 
   btn.addEventListener('click', show);

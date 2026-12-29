@@ -65,12 +65,13 @@
     li { margin-bottom: 6px; }
     a { color: var(--green); text-decoration: none; }
     a:hover { text-decoration: underline; }
+    a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 2px; }
     hr { border: none; border-top: 1px solid var(--border); margin: 48px 0; }
     .footer-note { font-size: 11px; color: rgba(107,114,128,0.6); }
   </style>
 </head>
 <body>
-  <div class="page">
+  <main id="main-content" class="page">
     <a href="index.html" class="back">&larr; cd ~/portfolio</a>
 
     <h1>Privacy Policy</h1>
@@ -137,6 +138,6 @@
 
     <hr />
     <p class="footer-note">&copy; 2026 Mohamed Ezz. All rights reserved.</p>
-  </div>
+  </main>
 </body>
 </html>
