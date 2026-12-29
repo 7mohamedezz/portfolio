@@ -18,7 +18,7 @@
   --green-dim: rgba(92, 255, 114, 0.55);
   --green-glow: rgba(92, 255, 114, 0.07);
   --green-glow-md: rgba(92, 255, 114, 0.14);
-  --green-border: rgba(92, 255, 114, 0.22);
+  --green-border: #3fa850;
 
   /* Syntax colors (terminal) */
   --syn-cyan: #7ee8fa;
@@ -29,7 +29,7 @@
   --text-strong: #e9edf1;
   --text: #d4d4d0;
   --text-dim: #9ea8b3;
-  --text-muted: #5e6b78;
+  --text-muted: #8a96a3;
 
   /* Borders */
   --border: rgba(255, 255, 255, 0.06);
@@ -87,8 +87,15 @@ body {
 
 /* Selection */
 ::selection {
-  background: var(--green-border);
+  background: rgba(92, 255, 114, 0.22);
   color: var(--green);
+}
+
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #5cff72;
+  outline-offset: 2px;
 }
 
 /* Scrollbar */
@@ -321,7 +328,59 @@ section {
 .nav-resume:hover {
   background: var(--green-glow) !important;
   box-shadow: 0 0 16px var(--green-glow-md);
-  border-color: rgba(92, 255, 114, 0.45) !important;
+  border-color: var(--green) !important;
+}
+
+.nav-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.motion-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background: none;
+  border: 1px solid #636b75;
+  border-radius: 2px;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast);
+  flex-shrink: 0;
+}
+
+.motion-btn:hover {
+  color: var(--green);
+  border-color: var(--green-border);
+  background: var(--green-glow);
+}
+
+.motion-btn[aria-pressed="true"] {
+  color: var(--green);
+  border-color: var(--green-border);
+  background: var(--green-glow);
+}
+
+.motion-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.motion-btn .icon-play {
+  display: none;
+}
+
+.motion-btn[aria-pressed="true"] .icon-pause {
+  display: none;
+}
+
+.motion-btn[aria-pressed="true"] .icon-play {
+  display: block;
 }
 
 /* Mobile toggle */
@@ -712,7 +771,7 @@ section {
   align-items: center;
   gap: 8px;
   padding: 10px 18px;
-  border: 1px solid var(--border);
+  border: 1px solid #636b75;
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-mono);
@@ -725,7 +784,7 @@ section {
 
 .btn-ghost:hover {
   color: var(--text);
-  border-color: var(--border-hover);
+  border-color: var(--text-muted);
 }
 
 /* Terminal-style CTA button */
@@ -748,7 +807,7 @@ section {
 .btn-terminal:hover {
   background: var(--green-glow);
   box-shadow: 0 0 22px var(--green-glow-md), inset 0 0 10px var(--green-glow);
-  border-color: rgba(92, 255, 114, 0.48);
+  border-color: var(--green);
 }
 
 .btn-arrow {
@@ -1303,13 +1362,12 @@ section {
 .form-input,
 .form-textarea {
   background: var(--bg-surface);
-  border: 1px solid var(--border);
+  border: 1px solid #636b75;
   border-radius: 3px;
   padding: 11px 13px;
   font-family: var(--font-mono);
   font-size: 14px;
   color: var(--text);
-  outline: none;
   transition: border-color var(--t-fast), background var(--t-fast);
   resize: none;
   width: 100%;
@@ -1317,13 +1375,15 @@ section {
 
 .form-input::placeholder,
 .form-textarea::placeholder {
-  color: #5e6b78;
+  color: #8a96a3;
 }
 
 .form-input:focus,
 .form-textarea:focus {
   border-color: var(--green-border);
   background: var(--bg-elevated);
+  outline: 2px solid #5cff72;
+  outline-offset: 2px;
 }
 
 .form-textarea {
@@ -1465,7 +1525,6 @@ footer {
   border-radius: 2px;
   cursor: pointer;
   color: var(--text-muted);
-  margin-left: 6px;
   transition: color var(--t-fast), background var(--t-fast);
   flex-shrink: 0;
 }
@@ -1915,6 +1974,12 @@ footer {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bg-blob-1,
+  .bg-blob-2,
+  .bg-blob-3,
+  .cursor-block,
+  .status-dot,
+  .ascii-name,
   .ascii-cell.locked {
     animation: none;
   }
@@ -1924,6 +1989,22 @@ footer {
     animation: none;
     opacity: 0;
   }
+}
+
+body.motion-paused .bg-blob-1,
+body.motion-paused .bg-blob-2,
+body.motion-paused .bg-blob-3,
+body.motion-paused .cursor-block,
+body.motion-paused .status-dot,
+body.motion-paused .ascii-name,
+body.motion-paused .ascii-cell.locked {
+  animation: none;
+}
+
+body.motion-paused .ascii-name.glitching::before,
+body.motion-paused .ascii-name.glitching::after {
+  animation: none;
+  opacity: 0;
 }
 
 @keyframes ascii-flicker {

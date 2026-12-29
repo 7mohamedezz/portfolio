@@ -6,6 +6,73 @@
 'use strict';
 
 /* ============================================================
+   MOTION CONTROLLER — prefers-reduced-motion + persistent pause toggle
+   ============================================================ */
+const motionController = (function initMotionController() {
+  const STORAGE_KEY = 'portfolio-motion-paused';
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const listeners = new Set();
+
+  function readSavedPreference() {
+    try {
+      return window.localStorage.getItem(STORAGE_KEY);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function savePreference(val) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, String(val));
+    } catch (_) {
+      /* ignore storage errors */
+    }
+  }
+
+  const saved = readSavedPreference();
+  let paused = saved !== null ? saved === 'true' : reducedMotionQuery.matches;
+
+  const btn = document.getElementById('motion-toggle');
+
+  function syncUI() {
+    document.body.classList.toggle('motion-paused', paused);
+    if (btn) {
+      btn.setAttribute('aria-pressed', String(paused));
+      btn.setAttribute('title', paused ? 'Resume animations' : 'Pause animations');
+    }
+  }
+
+  function setPaused(next, persist) {
+    paused = Boolean(next);
+    if (persist) savePreference(paused);
+    syncUI();
+    listeners.forEach(fn => fn(paused));
+  }
+
+  if (btn) {
+    btn.addEventListener('click', () => setPaused(!paused, true));
+  }
+
+  if (typeof reducedMotionQuery.addEventListener === 'function') {
+    reducedMotionQuery.addEventListener('change', e => {
+      if (readSavedPreference() === null) {
+        setPaused(e.matches, false);
+      }
+    });
+  }
+
+  syncUI();
+
+  return {
+    isPaused: () => paused,
+    subscribe: fn => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+})();
+
+/* ============================================================
    CANVAS STARFIELD
    ============================================================ */
 (function initStarfield() {
@@ -13,7 +80,8 @@
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   let stars = [];
-  let W, H, raf;
+  let W, H;
+  let raf = null;
 
   function resize() {
     W = canvas.width  = window.innerWidth;
@@ -33,14 +101,19 @@
     }));
   }
 
-  function draw() {
+  function renderFrame() {
     ctx.clearRect(0, 0, W, H);
     for (const s of stars) {
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(210,210,205,${s.a})`;
       ctx.fill();
+    }
+  }
 
+  function draw() {
+    renderFrame();
+    for (const s of stars) {
       s.x += s.vx;
       s.y += s.vy;
       s.a += s.ta * s.td;
@@ -53,11 +126,40 @@
     raf = requestAnimationFrame(draw);
   }
 
+  function stop() {
+    if (raf !== null) {
+      cancelAnimationFrame(raf);
+      raf = null;
+    }
+  }
+
+  function start() {
+    if (raf === null) {
+      draw();
+    }
+  }
+
   resize();
   makeStars();
-  draw();
+  if (motionController.isPaused()) {
+    renderFrame();
+  } else {
+    start();
+  }
 
-  const onResize = () => { resize(); makeStars(); };
+  motionController.subscribe(paused => {
+    if (paused) {
+      stop();
+    } else {
+      start();
+    }
+  });
+
+  const onResize = () => {
+    resize();
+    makeStars();
+    if (motionController.isPaused()) renderFrame();
+  };
   window.addEventListener('resize', onResize, { passive: true });
 })();
 
@@ -481,11 +583,13 @@
   /* --- helpers --- */
   function setError(key, msg) {
     fields[key].el.classList.add('error');
+    fields[key].el.setAttribute('aria-invalid', 'true');
     fields[key].err.textContent = msg;
   }
 
   function clearError(key) {
     fields[key].el.classList.remove('error');
+    fields[key].el.removeAttribute('aria-invalid');
     fields[key].err.textContent = '';
   }
 
@@ -676,7 +780,8 @@ if (heroNext) {
     'const','async','await','return',
   ];
 
-  let W, H, particles, raf;
+  let W, H, particles;
+  let raf = null;
 
   function resize() {
     W = canvas.width  = window.innerWidth;
@@ -695,7 +800,7 @@ if (heroNext) {
     }));
   }
 
-  function draw() {
+  function renderFrame() {
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#5cff72';
 
@@ -703,7 +808,15 @@ if (heroNext) {
       ctx.globalAlpha = Math.max(0, Math.min(0.18, p.a));
       ctx.font = `${p.size}px 'JetBrains Mono', Consolas, monospace`;
       ctx.fillText(p.text, p.x, p.y);
+    }
 
+    ctx.globalAlpha = 1;
+  }
+
+  function draw() {
+    renderFrame();
+
+    for (const p of particles) {
       p.y  += p.vy;
       p.a  += p.aDir;
       if (p.a > 0.16 || p.a < 0.04) p.aDir *= -1;
@@ -715,17 +828,42 @@ if (heroNext) {
       }
     }
 
-    ctx.globalAlpha = 1;
     raf = requestAnimationFrame(draw);
+  }
+
+  function stop() {
+    if (raf !== null) {
+      cancelAnimationFrame(raf);
+      raf = null;
+    }
+  }
+
+  function start() {
+    if (raf === null) {
+      draw();
+    }
   }
 
   resize();
   makeParticles();
-  draw();
+  if (motionController.isPaused()) {
+    renderFrame();
+  } else {
+    start();
+  }
+
+  motionController.subscribe(paused => {
+    if (paused) {
+      stop();
+    } else {
+      start();
+    }
+  });
 
   window.addEventListener('resize', () => {
     resize();
     makeParticles();
+    if (motionController.isPaused()) renderFrame();
   }, { passive: true });
 })();
 
@@ -740,7 +878,7 @@ if (heroNext) {
 (function initAsciiCrack() {
   const pre = document.querySelector('.ascii-name');
   if (!pre) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || motionController.isPaused()) return;
 
   const source = pre.textContent.replace(/^\n+|\n+$/g, '');
   pre.dataset.text = source;
@@ -789,7 +927,7 @@ if (heroNext) {
   const pick = n => Math.floor(Math.random() * n);
 
   function idleGlitch() {
-    if (!document.hidden) {
+    if (!document.hidden && !motionController.isPaused()) {
       const burst = 2 + pick(5);
       for (let i = 0; i < burst; i++) {
         const cell = cells[pick(cells.length)];
